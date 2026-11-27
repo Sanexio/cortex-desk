@@ -57,5 +57,36 @@ fn main() {
         .join(",");
     println!("cargo:rustc-env=CORTEX_LIZENZ_OEFFENTLICH_BYTES={joined}");
     println!("cargo:rustc-env=CORTEX_LIZENZ_OEFFENTLICH_HEX={hex_str}");
-    tauri_build::build();
+    tauri_bauen();
+}
+
+/// Windows/MSVC only: embed the Common-Controls v6 manifest through the linker
+/// for every target (app, tests, examples). tauri-build embeds its manifest only
+/// into the app binary; test binaries then fail with STATUS_ENTRYPOINT_NOT_FOUND
+/// (0xC0000139). Approach documented by tauri-build for the `test` feature.
+/// Returns true when it applies; macOS/Linux builds are untouched.
+fn windows_manifest() -> bool {
+    let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let env = std::env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
+    if os != "windows" || env != "msvc" {
+        return false;
+    }
+    let manifest =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("windows-app-manifest.xml");
+    println!("cargo:rerun-if-changed={}", manifest.display());
+    println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
+    println!("cargo:rustc-link-arg=/MANIFESTINPUT:{}", manifest.display());
+    true
+}
+
+fn tauri_bauen() {
+    if windows_manifest() {
+        tauri_build::try_build(
+            tauri_build::Attributes::new()
+                .windows_attributes(tauri_build::WindowsAttributes::new_without_app_manifest()),
+        )
+        .expect("tauri-build");
+    } else {
+        tauri_build::build();
+    }
 }

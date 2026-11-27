@@ -2,7 +2,30 @@ use crate::basis::cortex_basis;
 use cortex_app_core::{schreibe_manifest, AndockManifest, Startziel};
 use tauri::AppHandle;
 
-use crate::app_meta::{app_id, BUNDLE_ID, KLASSE, PRODUKTNAME, VERSION};
+use crate::app_meta::{app_id, KLASSE, PRODUKTNAME, VERSION};
+
+/// Start target the Cortex launcher uses to open this app.
+/// macOS: bundle id (unchanged). Windows/Linux: path of the running program.
+#[cfg(target_os = "macos")]
+fn startziel() -> Result<Startziel, String> {
+    Ok(Startziel::MacBundle {
+        bundle_id: crate::app_meta::BUNDLE_ID.into(),
+    })
+}
+
+#[cfg(windows)]
+fn startziel() -> Result<Startziel, String> {
+    let pfad =
+        std::env::current_exe().map_err(|e| format!("Programmpfad nicht ermittelbar: {e}"))?;
+    Ok(Startziel::WindowsExe { pfad })
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+fn startziel() -> Result<Startziel, String> {
+    let pfad =
+        std::env::current_exe().map_err(|e| format!("Programmpfad nicht ermittelbar: {e}"))?;
+    Ok(Startziel::LinuxExe { pfad })
+}
 
 pub fn andock_manifest_schreiben() -> Result<(), String> {
     let manifest = AndockManifest {
@@ -10,9 +33,7 @@ pub fn andock_manifest_schreiben() -> Result<(), String> {
         name: PRODUKTNAME.into(),
         version: VERSION.into(),
         klasse: KLASSE,
-        start: Startziel::MacBundle {
-            bundle_id: BUNDLE_ID.into(),
-        },
+        start: startziel()?,
         symbol: None,
     };
     schreibe_manifest(&cortex_basis()?, &manifest)
