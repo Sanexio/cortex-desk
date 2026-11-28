@@ -50,7 +50,7 @@ Optionen: `-Bundles nsis`, `-SkipNpmCi`, `-SkipTests`.
 
 | Datei | Pfad |
 |---|---|
-| NSIS-Installer (pro Benutzer, ohne Adminrechte) | `app\src-tauri\target\release\bundle\nsis\Cortex Desk_0.1.0_x64-setup.exe` |
+| NSIS-Installer (systemweit, Administratorrechte) | `app\src-tauri\target\release\bundle\nsis\Cortex Desk_0.1.0_x64-setup.exe` |
 | MSI-Paket | `app\src-tauri\target\release\bundle\msi\Cortex Desk_0.1.0_x64_de-DE.msi` |
 | Programm ohne Installer | `app\src-tauri\target\release\cortex-desk-app.exe` |
 
